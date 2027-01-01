@@ -1,6 +1,6 @@
 # Vinance
 
-Juego entre amigos con monedas de mentira: **chericoin**, **leingacoin** y **chingacoin**. Cada acción buena o mala de Cheri, Leinga o Chinga mueve el precio de su moneda. También muestra BTC, ETH y BNB en vivo.
+Juego entre amigos con monedas de mentira: LeingaCoin, ChingaCoin, CheryCoin, KevoCoin, TotoCoin, PittCoin, ChinchuCoin, PachorraCoin, FedeCoin, NegroCoin y FofeCoin. Cada acción buena o mala de una persona mueve el precio de su moneda. También muestra BTC, ETH y BNB en vivo.
 
 No es Binance ni tiene relación con Binance. No hay plata real.
 
