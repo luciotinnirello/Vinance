@@ -99,22 +99,35 @@ const COINS=[
  {id:'fofe',who:'Fofe',ico:'Fof',col:'#ff9d7a',base:0.73,seed:421,vol:1.15}
 ].map(c=>({...c,name:c.who+'Coin',sym:c.who.toUpperCase()}));
 const SIZES=[{id:'leve',n:'Leve',p:2},{id:'normal',n:'Normal',p:6},{id:'fuerte',n:'Fuerte',p:15},{id:'historica',n:'Histórica',p:30}];
-const RANGES=[{id:'15m',n:'15 min',c:20e3},{id:'1h',n:'1 h',c:80e3},{id:'1d',n:'1 día',c:1800e3},{id:'1s',n:'1 sem',c:12600e3}],N=46;
+const RANGES=[{id:'15m',n:'15 min',c:20e3},{id:'1h',n:'1 h',c:80e3},{id:'1d',n:'1 día',c:1800e3},{id:'1s',n:'1 sem',c:12600e3},{id:'2m',n:'2 meses',c:115200e3}],N=46;
 const by=(a,id)=>a.find(x=>x.id===id);
 let S={sel:'leinga',range:'1h',who:'leinga',good:true,size:'normal',text:'',filter:'todas'},acts=[],ready=false,hover=null,candles=[],busy=false;
+
+// Historia fija de una moneda: precios objetivo por fecha y, al final, un salto.
+const art=d=>Date.parse(d+':00-03:00');
+const HIST={cheri:{pts:[['2026-11-01T00:00',10],['2026-12-01T00:00',4],['2026-12-31T00:00',1],['2027-01-01T00:00',.5]].map(([d,v])=>[art(d),Math.log(v)]),jump:1000}};
 
 // El precio depende solo de la hora y de las acciones: todos ven el mismo valor.
 const OCT=[[5,.0012],[35,.003],[280,.007],[2400,.014],[18000,.028],[130000,.05],[800000,.08]];
 const rnd=(n,s)=>{let h=Math.imul(n^Math.imul(s,374761393),668265263);h=Math.imul(h^h>>>13,1274126177);h^=h>>>16;return (h>>>0)/2147483648-1};
-function price(c,t){
+function wave(c,t){
   let x=0;
   OCT.forEach(([p,a],i)=>{const u=t/1000/p+c.seed*.37,k=Math.floor(u),f=u-k,w=f*f*(3-2*f),s=c.seed*100+i;x+=a*c.vol*(rnd(k,s)*(1-w)+rnd(k+1,s)*w)});
   for(const a of acts){if(a.coin!==c.id)continue;const d=(t-a.at)/1000;if(d<=0)continue;
     x+=Math.log(1+(a.good?1:-1)*a.p/100)*(1-Math.exp(-d/6))*(1+.3*Math.exp(-d/1200))}
-  return c.base*Math.exp(x);
+  return x;
+}
+function price(c,t){
+  const h=HIST[c.id],x=wave(c,t);if(!h)return c.base*Math.exp(x);
+  const P=h.pts,end=P[P.length-1];let i=1;while(i<P.length-1&&t>P[i][0])i++;
+  const [a,b]=[P[i-1],P[i]],f=Math.min(1,Math.max(0,(t-a[0])/(b[0]-a[0]))),old=a[1]+(b[1]-a[1])*f+x;
+  if(t<=end[0])return Math.exp(old);
+  const k=Math.exp(-(t-end[0])/3000);
+  return Math.exp(old*k+(Math.log(h.jump)+x-wave(c,end[0]))*(1-k));
 }
 const num=(v,d)=>v.toLocaleString('es-AR',{minimumFractionDigits:d,maximumFractionDigits:d});
-const pct=v=>(v>0?'+':v<0?'−':'')+num(Math.abs(v),2)+'%',cls=v=>v<0?'down':'up';
+const usd=v=>num(v,v>=100?2:4);
+const pct=v=>(v>0?'+':v<0?'−':'')+num(Math.abs(v),Math.abs(v)>=1000?0:2)+'%',cls=v=>v<0?'down':'up';
 const when=(t,o)=>new Date(t).toLocaleString('es-AR',{hour12:false,...o});
 const FULL={day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'};
 const press=(box,v)=>box.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===v));
@@ -131,21 +144,22 @@ function prices(){
     const p=price(c,now),g=(p/price(c,now-864e5)-1)*100,pts=[];
     for(let i=0;i<=24;i++)pts.push(price(c,now-(24-i)*36e5));
     const lo=Math.min(...pts),hi=Math.max(...pts);
-    $('p-'+c.id).textContent=num(p,4);$('c-'+c.id).textContent=pct(g);$('c-'+c.id).className=cls(g);
+    $('p-'+c.id).textContent=usd(p);$('c-'+c.id).textContent=pct(g);$('c-'+c.id).className=cls(g);
     $('sp-'+c.id).innerHTML=`<polyline fill="none" stroke="var(--${cls(g)})" stroke-width="1.5" points="${pts.map((v,i)=>i*3+','+(30-(v-lo)/(hi-lo||1)*28).toFixed(1)).join(' ')}"/>`;
-    if(c.id===S.sel){const t=p>=price(c,now-1000);$('big').textContent=num(p,4);$('big').className=t?'up':'down';
+    if(c.id===S.sel){const t=p>=price(c,now-1000);$('big').textContent=usd(p);$('big').className=t?'up':'down';
       $('chg').innerHTML=`<span class="${cls(g)}">${pct(g)}</span> <span class="dim">en 24 h</span>`}
   }
 }
+const AX=64;
 function draw(){
   const el=$('chart'),W=el.clientWidth,H=el.clientHeight;if(!W)return;
-  const c=by(COINS,S.sel),w=by(RANGES,S.range).c,now=Date.now(),last=Math.floor(now/w),R=56,B=24,K=8;
+  const c=by(COINS,S.sel),w=by(RANGES,S.range).c,now=Date.now(),last=Math.floor(now/w),R=AX,B=24,K=8;
   candles=[];
   for(let i=0;i<N;i++){const a=(last-N+1+i)*w,b=Math.min(a+w,now),v=[];for(let j=0;j<=K;j++)v.push(price(c,a+(b-a)*j/K));
     candles.push({t:a,o:v[0],c:v[K],h:Math.max(...v),l:Math.min(...v)})}
-  const hi=Math.max(...candles.map(k=>k.h)),lo=Math.min(...candles.map(k=>k.l)),pad=(hi-lo)*.1||.01,top=hi+pad,bot=lo-pad;
-  const y=v=>8+(top-v)/(top-bot)*(H-B-8),sx=(W-R)/N,x=i=>(i+.5)*sx;let s='';
-  for(let i=0;i<5;i++){const v=bot+(top-bot)*(i+.5)/5;s+=`<line x1="0" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="${W-R+6}" y="${y(v)+4}" fill="var(--dim)" font-size="13">${num(v,3)}</text>`}
+  const H1=Math.max(...candles.map(k=>k.h)),L1=Math.min(...candles.map(k=>k.l)),log=H1/L1>20,F=log?Math.log:v=>v,G=log?Math.exp:v=>v,hi=F(H1),lo=F(L1),pad=(hi-lo)*.1||.01,top=hi+pad,bot=lo-pad;
+  const y=v=>8+(top-F(v))/(top-bot)*(H-B-8),sx=(W-R)/N,x=i=>(i+.5)*sx;let s='';
+  for(let i=0;i<5;i++){const v=G(bot+(top-bot)*(i+.5)/5);s+=`<line x1="0" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="${W-R+6}" y="${y(v)+4}" fill="var(--dim)" font-size="13">${num(v,v>=100?0:v>=10?1:3)}</text>`}
   const o=w>3e6?{day:'2-digit',month:'2-digit'}:{hour:'2-digit',minute:'2-digit'};
   for(const i of [6,22,38])s+=`<text x="${x(i)}" y="${H-5}" fill="var(--dim)" font-size="13" text-anchor="middle">${when(candles[i].t,o)}</text>`;
   candles.forEach((k,i)=>{const q=`var(--${k.c<k.o?'down':'up'})`,bw=Math.max(2,sx*.66);
@@ -154,10 +168,10 @@ function draw(){
     const g=a.good,yy=g?Math.min(H-B-2,y(candles[i].l)+16):Math.max(12,y(candles[i].h)-16),d=g?-9:9;
     s+=`<path d="M${x(i)-6} ${yy}h12l-6 ${d}z" fill="var(--y)"/>`}
   const p=candles[N-1].c,yp=y(p);
-  s+=`<line x1="0" x2="${W-R}" y1="${yp}" y2="${yp}" stroke="var(--y)" stroke-dasharray="3 3"/><rect x="${W-R}" y="${yp-10}" width="${R}" height="20" rx="3" fill="var(--y)"/><text x="${W-R+5}" y="${yp+5}" font-size="13" font-weight="600" fill="#0b0e11">${num(p,4)}</text>`;
+  s+=`<line x1="0" x2="${W-R}" y1="${yp}" y2="${yp}" stroke="var(--y)" stroke-dasharray="3 3"/><rect x="${W-R}" y="${yp-10}" width="${R}" height="20" rx="3" fill="var(--y)"/><text x="${W-R+5}" y="${yp+5}" font-size="13" font-weight="600" fill="#0b0e11">${usd(p)}</text>`;
   if(hover!==null)s+=`<line x1="${x(hover)}" x2="${x(hover)}" y1="0" y2="${H-B}" stroke="var(--dim)" stroke-dasharray="2 3"/>`;
   el.innerHTML=s;
-  const k=candles[hover??N-1];$('ohlc').textContent=`${when(k.t,FULL)}  Máx ${num(k.h,4)}  Mín ${num(k.l,4)}  Cierre ${num(k.c,4)}`;
+  const k=candles[hover??N-1];$('ohlc').textContent=`${when(k.t,FULL)}  Máx ${usd(k.h)}  Mín ${usd(k.l)}  Cierre ${usd(k.c)}${log?'  (escala logarítmica)':''}`;
 }
 function ui(){
   press($('coins'),S.sel);press($('ranges'),S.range);press($('who'),S.who);press($('size'),S.size);press($('filter'),S.filter);
@@ -175,7 +189,7 @@ const pick=(box,key,after)=>$(box).addEventListener('click',e=>{const b=e.target
 pick('coins','sel',v=>{S.who=v;hover=null;if($('chart').getBoundingClientRect().bottom>innerHeight)$('view').scrollIntoView({block:'start',behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})});pick('ranges','range',()=>hover=null);pick('who','who',v=>S.sel=v);pick('size','size');pick('filter','filter',feed);
 $('good').onclick=()=>{S.good=true;ui()};$('bad').onclick=()=>{S.good=false;ui()};
 $('text').oninput=e=>{S.text=e.target.value;ui()};
-$('chart').onpointermove=$('chart').onpointerdown=e=>{const r=$('chart').getBoundingClientRect(),i=Math.floor((e.clientX-r.left)/((r.width-56)/N));hover=i>=0&&i<N?i:null;draw()};
+$('chart').onpointermove=$('chart').onpointerdown=e=>{const r=$('chart').getBoundingClientRect(),i=Math.floor((e.clientX-r.left)/((r.width-AX)/N));hover=i>=0&&i<N?i:null;draw()};
 $('chart').onpointerleave=()=>{hover=null;draw()};
 const mem={get(k){try{return localStorage.getItem(k)}catch{return null}},set(k,v){try{localStorage.setItem(k,v)}catch{}}};
 const askKey=()=>{$('keybox').hidden=!store.shared;$('key').value=mem.get('vinance-clave')||''};
