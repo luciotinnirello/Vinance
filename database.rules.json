@@ -1,0 +1,22 @@
+{
+  "rules": {
+    "acciones": {
+      ".read": true,
+      "$id": {
+        ".write": "root.child('privado/clave').isString() && ((!data.exists() && newData.exists() && newData.parent().parent().child('pases').child($id).val() === root.child('privado/clave').val()) || (data.exists() && !newData.exists() && newData.parent().parent().child('pases').child($id).val() === root.child('privado/clave').val() + ':borrar'))",
+        ".validate": "newData.hasChildren(['coin', 'text', 'good', 'p', 'at'])",
+        "coin": { ".validate": "newData.val() === 'cheri' || newData.val() === 'leinga' || newData.val() === 'chinga'" },
+        "text": { ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 200" },
+        "good": { ".validate": "newData.isBoolean()" },
+        "p": { ".validate": "newData.val() === 2 || newData.val() === 6 || newData.val() === 15 || newData.val() === 30" },
+        "at": { ".validate": "newData.val() === now" },
+        "$otro": { ".validate": false }
+      }
+    },
+    "pases": {
+      "$id": {
+        ".write": "root.child('privado/clave').isString() && (newData.val() === root.child('privado/clave').val() || newData.val() === root.child('privado/clave').val() + ':borrar')"
+      }
+    }
+  }
+}

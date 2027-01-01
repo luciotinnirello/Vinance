@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Vinance</title>
+<meta name="description" content="Juego entre amigos con monedas de mentira: chericoin, leingacoin y chingacoin.">
+<meta name="theme-color" content="#0b0e11">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+:root{--bg:#0b0e11;--panel:#181a20;--line:#2b3139;--ink:#eaecef;--dim:#9aa4b1;--up:#0ecb81;--down:#f6465d;--y:#f0b90b}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;color-scheme:dark;background:var(--bg);color:var(--ink);font:16px/1.5 "IBM Plex Sans",system-ui,sans-serif;font-variant-numeric:tabular-nums;overflow-x:clip}
+h1,h2,p{margin:0}h1{font-size:22px;font-weight:600;color:var(--y);line-height:1.2}h2{font-size:18px;font-weight:600}
+button,textarea{font:inherit;color:inherit}
+button{min-height:44px;border:1px solid var(--line);background:none;border-radius:6px;padding:6px 12px;cursor:pointer}
+button[aria-pressed=true]{background:var(--line);border-color:var(--dim)}
+:focus-visible{outline:2px solid var(--y);outline-offset:2px}
+.up{color:var(--up)}.down{color:var(--down)}.dim{color:var(--dim);font-size:14px}
+.wrap{max-width:1240px;margin:auto;padding:0 16px}
+.panel{background:var(--panel);border-radius:10px;padding:16px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{padding:14px 0 10px}header .wrap{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:center}#acc{margin-left:auto}[hidden]{display:none!important}
+#real{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+#real div{line-height:1.35}#real b{display:block;font-weight:600;font-size:clamp(15px,4.2vw,20px)}#real span{font-size:13px}
+.strip{border-block:1px solid var(--line);padding:10px 0}#stamp{font-size:13px;margin-top:4px}
+</style>
+<header><div class="wrap"><h1>Vinance</h1><span class="dim">Juego entre amigos, monedas de mentira. No es Binance.</span><span class="row" id="acc"><button id="share">Invitar</button><button id="install" hidden>Instalar</button></span></div></header>
+<section class="strip" aria-label="Cripto real"><div class="wrap"><div id="real"></div><p id="stamp" class="dim">Cargando BTC, ETH y BNB…</p></div></section>
+<style>
+main.wrap{display:grid;gap:12px;padding-block:12px 40px}
+#coins{display:grid;gap:8px}
+#coins button{display:grid;grid-template-columns:36px minmax(0,1fr) 72px auto;gap:10px;align-items:center;text-align:left;background:var(--panel);border-color:transparent;padding:10px 12px}
+#coins button[aria-pressed=true]{border-color:var(--y)}
+.ico{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;font-weight:600;font-size:14px;color:#0b0e11}
+.nm{font-weight:600;line-height:1.25}.nm small{display:block;font-weight:400;font-size:13px;color:var(--dim)}
+.pr{text-align:right;line-height:1.3;font-weight:600}.pr small{display:block;font-size:14px;font-weight:500}
+#big{font-size:36px;font-weight:600;line-height:1.1}
+.top{display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px;align-items:end}
+.row{display:flex;gap:6px;flex-wrap:wrap}
+#chart{width:100%;height:320px;display:block;margin-top:8px;touch-action:pan-y}
+#ohlc{font-size:13px;min-height:20px;margin-top:8px;color:var(--dim)}
+@media(min-width:940px){main{grid-template-columns:minmax(0,1fr) 360px;align-items:start}#coins{grid-column:1/-1;grid-template-columns:repeat(3,minmax(0,1fr))}#feedbox{grid-column:1/-1}#chart{height:400px}}
+</style>
+<main class="wrap">
+<section id="coins" aria-label="Monedas"></section>
+<section class="panel">
+  <div class="top"><div><h2 id="pair"></h2><div id="big"></div><div id="chg"></div></div><div class="row" id="ranges"></div></div>
+  <p id="ohlc"></p>
+  <svg id="chart" role="img" aria-label="Gráfico de velas de la moneda elegida"></svg>
+</section>
+<style>
+form{display:grid;gap:12px}form label{font-size:14px;color:var(--dim)}
+textarea{min-height:84px}textarea,input{width:100%;min-height:44px;font:inherit;background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:10px;resize:vertical;margin-top:4px;color:var(--ink)}
+.three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+#good[aria-pressed=true]{background:var(--up);border-color:var(--up);color:#06110c}#bad[aria-pressed=true]{background:var(--down);border-color:var(--down);color:#1a0306}
+#go{background:var(--y);border:0;color:#0b0e11;font-weight:600;min-height:48px}#go:disabled{opacity:.45;cursor:default}
+#msg{font-size:14px;min-height:21px}
+</style>
+<section class="panel"><form id="f">
+  <h2>Anotar una acción</h2>
+  <div><label id="lw">¿Quién fue?</label><div class="three" id="who" role="group" aria-labelledby="lw"></div></div>
+  <div><label for="text">¿Qué hizo?</label><textarea id="text" maxlength="200" placeholder="Ej.: llevó el hielo al asado"></textarea></div>
+  <div class="two" role="group" aria-label="Tipo de acción"><button type="button" id="good">Buena</button><button type="button" id="bad">Mala</button></div>
+  <div><label id="ls">¿Qué tan grande?</label><div class="two" id="size" role="group" aria-labelledby="ls"></div></div>
+  <div id="keybox" hidden><label for="key">Clave del grupo</label><input id="key" maxlength="40" autocomplete="off" autocapitalize="none" spellcheck="false"></div>
+  <button id="go" disabled>Conectando…</button><p id="msg" role="status"></p>
+</form></section>
+<style>
+#feed{list-style:none;margin:10px 0 0;padding:0}#feed li{display:grid;grid-template-columns:72px minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
+#feed p{overflow-wrap:anywhere;line-height:1.35}#feed strong{font-size:18px}#feed button{font-size:14px;color:var(--dim)}
+</style>
+<section class="panel" id="feedbox"><div class="top"><h2>Acciones</h2><div class="row" id="filter"></div></div><ul id="feed"></ul><p id="empty" class="dim">Cargando acciones…</p><p id="mode" class="dim" hidden>Modo prueba: las acciones quedan solo en este dispositivo.</p></section>
+</main>
+<script type="module">
+import {FIREBASE_URL} from './config.js';
+import {openStore} from './store.js';
+import {watchReal} from './real.js';
+const $=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const COINS=[
+ {id:'cheri',name:'chericoin',sym:'CHERI',who:'Cheri',col:'#ff7a9a',base:1.25,seed:11,vol:1},
+ {id:'leinga',name:'leingacoin',sym:'LEINGA',who:'Leinga',col:'#6cc5ff',base:.84,seed:47,vol:1.15},
+ {id:'chinga',name:'chingacoin',sym:'CHINGA',who:'Chinga',col:'#c7a6ff',base:2.1,seed:83,vol:1.3}];
+const SIZES=[{id:'leve',n:'Leve',p:2},{id:'normal',n:'Normal',p:6},{id:'fuerte',n:'Fuerte',p:15},{id:'historica',n:'Histórica',p:30}];
+const RANGES=[{id:'15m',n:'15 min',c:20e3},{id:'1h',n:'1 h',c:80e3},{id:'1d',n:'1 día',c:1800e3},{id:'1s',n:'1 sem',c:12600e3}],N=46;
+const by=(a,id)=>a.find(x=>x.id===id);
+let S={sel:'cheri',range:'1h',who:'cheri',good:true,size:'normal',text:'',filter:'todas'},acts=[],ready=false,hover=null,candles=[],busy=false;
+
+// El precio depende solo de la hora y de las acciones: todos ven el mismo valor.
+const OCT=[[5,.0012],[35,.003],[280,.007],[2400,.014],[18000,.028],[130000,.05],[800000,.08]];
+const rnd=(n,s)=>{let h=Math.imul(n^Math.imul(s,374761393),668265263);h=Math.imul(h^h>>>13,1274126177);h^=h>>>16;return (h>>>0)/2147483648-1};
+function price(c,t){
+  let x=0;
+  OCT.forEach(([p,a],i)=>{const u=t/1000/p+c.seed*.37,k=Math.floor(u),f=u-k,w=f*f*(3-2*f),s=c.seed*100+i;x+=a*c.vol*(rnd(k,s)*(1-w)+rnd(k+1,s)*w)});
+  for(const a of acts){if(a.coin!==c.id)continue;const d=(t-a.at)/1000;if(d<=0)continue;
+    x+=Math.log(1+(a.good?1:-1)*a.p/100)*(1-Math.exp(-d/6))*(1+.3*Math.exp(-d/1200))}
+  return c.base*Math.exp(x);
+}
+const num=(v,d)=>v.toLocaleString('es-AR',{minimumFractionDigits:d,maximumFractionDigits:d});
+const pct=v=>(v>0?'+':v<0?'−':'')+num(Math.abs(v),2)+'%',cls=v=>v<0?'down':'up';
+const when=(t,o)=>new Date(t).toLocaleString('es-AR',{hour12:false,...o});
+const FULL={day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'};
+const press=(box,v)=>box.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===v));
+
+$('coins').innerHTML=COINS.map(c=>`<button data-v="${c.id}"><span class="ico" style="background:${c.col}">${c.who.slice(0,3)}</span><span class="nm">${c.name}<small>${c.sym}/USDT</small></span><svg id="sp-${c.id}" width="72" height="32" viewBox="0 0 72 32" aria-hidden="true"></svg><span class="pr"><span id="p-${c.id}"></span><small id="c-${c.id}"></small></span></button>`).join('');
+$('ranges').innerHTML=RANGES.map(r=>`<button data-v="${r.id}">${r.n}</button>`).join('');
+$('who').innerHTML=COINS.map(c=>`<button type="button" data-v="${c.id}">${c.who}</button>`).join('');
+$('size').innerHTML=SIZES.map(s=>`<button type="button" data-v="${s.id}">${s.n} ${s.p}%</button>`).join('');
+$('filter').innerHTML=[['todas','Todas'],...COINS.map(c=>[c.id,c.who])].map(([v,n])=>`<button data-v="${v}">${n}</button>`).join('');
+
+function prices(){
+  const now=Date.now();
+  for(const c of COINS){
+    const p=price(c,now),g=(p/price(c,now-864e5)-1)*100,pts=[];
+    for(let i=0;i<=24;i++)pts.push(price(c,now-(24-i)*36e5));
+    const lo=Math.min(...pts),hi=Math.max(...pts);
+    $('p-'+c.id).textContent=num(p,4);$('c-'+c.id).textContent=pct(g);$('c-'+c.id).className=cls(g);
+    $('sp-'+c.id).innerHTML=`<polyline fill="none" stroke="var(--${cls(g)})" stroke-width="1.5" points="${pts.map((v,i)=>i*3+','+(30-(v-lo)/(hi-lo||1)*28).toFixed(1)).join(' ')}"/>`;
+    if(c.id===S.sel){const t=p>=price(c,now-1000);$('big').textContent=num(p,4);$('big').className=t?'up':'down';
+      $('chg').innerHTML=`<span class="${cls(g)}">${pct(g)}</span> <span class="dim">en 24 h</span>`}
+  }
+}
+function draw(){
+  const el=$('chart'),W=el.clientWidth,H=el.clientHeight;if(!W)return;
+  const c=by(COINS,S.sel),w=by(RANGES,S.range).c,now=Date.now(),last=Math.floor(now/w),R=56,B=24,K=8;
+  candles=[];
+  for(let i=0;i<N;i++){const a=(last-N+1+i)*w,b=Math.min(a+w,now),v=[];for(let j=0;j<=K;j++)v.push(price(c,a+(b-a)*j/K));
+    candles.push({t:a,o:v[0],c:v[K],h:Math.max(...v),l:Math.min(...v)})}
+  const hi=Math.max(...candles.map(k=>k.h)),lo=Math.min(...candles.map(k=>k.l)),pad=(hi-lo)*.1||.01,top=hi+pad,bot=lo-pad;
+  const y=v=>8+(top-v)/(top-bot)*(H-B-8),sx=(W-R)/N,x=i=>(i+.5)*sx;let s='';
+  for(let i=0;i<5;i++){const v=bot+(top-bot)*(i+.5)/5;s+=`<line x1="0" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="${W-R+6}" y="${y(v)+4}" fill="var(--dim)" font-size="13">${num(v,3)}</text>`}
+  const o=w>3e6?{day:'2-digit',month:'2-digit'}:{hour:'2-digit',minute:'2-digit'};
+  for(const i of [6,22,38])s+=`<text x="${x(i)}" y="${H-5}" fill="var(--dim)" font-size="13" text-anchor="middle">${when(candles[i].t,o)}</text>`;
+  candles.forEach((k,i)=>{const q=`var(--${k.c<k.o?'down':'up'})`,bw=Math.max(2,sx*.66);
+    s+=`<line x1="${x(i)}" x2="${x(i)}" y1="${y(k.h)}" y2="${y(k.l)}" stroke="${q}"/><rect x="${x(i)-bw/2}" width="${bw}" y="${y(Math.max(k.o,k.c))}" height="${Math.max(1,Math.abs(y(k.o)-y(k.c)))}" fill="${q}"/>`});
+  for(const a of acts){if(a.coin!==c.id)continue;const i=Math.floor(a.at/w)-last+N-1;if(i<0||i>=N)continue;
+    const g=a.good,yy=g?Math.min(H-B-2,y(candles[i].l)+16):Math.max(12,y(candles[i].h)-16),d=g?-9:9;
+    s+=`<path d="M${x(i)-6} ${yy}h12l-6 ${d}z" fill="var(--y)"/>`}
+  const p=candles[N-1].c,yp=y(p);
+  s+=`<line x1="0" x2="${W-R}" y1="${yp}" y2="${yp}" stroke="var(--y)" stroke-dasharray="3 3"/><rect x="${W-R}" y="${yp-10}" width="${R}" height="20" rx="3" fill="var(--y)"/><text x="${W-R+5}" y="${yp+5}" font-size="13" font-weight="600" fill="#0b0e11">${num(p,4)}</text>`;
+  if(hover!==null)s+=`<line x1="${x(hover)}" x2="${x(hover)}" y1="0" y2="${H-B}" stroke="var(--dim)" stroke-dasharray="2 3"/>`;
+  el.innerHTML=s;
+  const k=candles[hover??N-1];$('ohlc').textContent=`${when(k.t,FULL)}  Máx ${num(k.h,4)}  Mín ${num(k.l,4)}  Cierre ${num(k.c,4)}`;
+}
+function ui(){
+  press($('coins'),S.sel);press($('ranges'),S.range);press($('who'),S.who);press($('size'),S.size);press($('filter'),S.filter);
+  $('good').setAttribute('aria-pressed',S.good);$('bad').setAttribute('aria-pressed',!S.good);
+  const c=by(COINS,S.sel);$('pair').textContent=c.name+' / USDT';
+  if(ready){$('go').disabled=busy||!S.text.trim();$('go').textContent=busy?'Guardando…':`${S.good?'Subir':'Bajar'} ${by(COINS,S.who).name} ${by(SIZES,S.size).p}%`}
+  prices();draw();
+}
+function feed(){
+  const l=acts.filter(a=>S.filter==='todas'||a.coin===S.filter).sort((a,b)=>b.at-a.at);
+  $('feed').innerHTML=l.map(a=>`<li><strong class="${a.good?'up':'down'}">${a.good?'+':'−'}${a.p}%</strong><div><p>${esc(a.text)}</p><span class="dim">${by(COINS,a.coin).who}, ${when(a.at,FULL)}</span></div><button data-del="${esc(a.id)}">Borrar</button></li>`).join('');
+  if(ready)$('empty').textContent=l.length?'':'Todavía no hay acciones. Anotá la primera y mirá cómo se mueve el precio.';
+}
+const pick=(box,key,after)=>$(box).addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S[key]=b.dataset.v;after?.(b.dataset.v);ui()});
+pick('coins','sel',v=>{S.who=v;hover=null});pick('ranges','range',()=>hover=null);pick('who','who',v=>S.sel=v);pick('size','size');pick('filter','filter',feed);
+$('good').onclick=()=>{S.good=true;ui()};$('bad').onclick=()=>{S.good=false;ui()};
+$('text').oninput=e=>{S.text=e.target.value;ui()};
+$('chart').onpointermove=$('chart').onpointerdown=e=>{const r=$('chart').getBoundingClientRect(),i=Math.floor((e.clientX-r.left)/((r.width-56)/N));hover=i>=0&&i<N?i:null;draw()};
+$('chart').onpointerleave=()=>{hover=null;draw()};
+const mem={get(k){try{return localStorage.getItem(k)}catch{return null}},set(k,v){try{localStorage.setItem(k,v)}catch{}}};
+const askKey=()=>{$('keybox').hidden=!store.shared;$('key').value=mem.get('vinance-clave')||''};
+// Devuelve '' si salió bien, o el mensaje de error.
+async function write(fn){
+  const key=$('key').value.trim();
+  if(store.shared&&!key){$('keybox').hidden=false;$('key').focus();return 'Escribí la clave del grupo para anotar o borrar.'}
+  try{await fn(key);if(store.shared){mem.set('vinance-clave',key);$('keybox').hidden=true}return ''}
+  catch(e){if(e.denied){$('keybox').hidden=false;return 'La clave del grupo no es correcta.'}return 'No se pudo guardar. Revisá la conexión.'}
+}
+$('f').onsubmit=async e=>{e.preventDefault();if(!ready||busy||!S.text.trim())return;busy=true;$('msg').textContent='';ui();
+  const err=await write(k=>store.add({coin:S.who,text:S.text.trim(),good:S.good,p:by(SIZES,S.size).p},k));
+  if(!err){S.text=$('text').value='';S.sel=S.who}
+  $('msg').textContent=err||'Listo, el mercado ya reaccionó.';busy=false;ui()};
+$('feed').onclick=async e=>{const b=e.target.closest('[data-del]');if(!b)return;
+  if(!b.dataset.ok){b.dataset.ok=1;b.textContent='¿Seguro?';setTimeout(()=>{if(b.isConnected&&!b.disabled){delete b.dataset.ok;b.textContent='Borrar'}},3000);return}
+  b.disabled=true;const err=await write(k=>store.remove(b.dataset.del,k));if(err){b.disabled=false;delete b.dataset.ok;b.textContent='Borrar';$('msg').textContent=err;$('f').scrollIntoView({block:'center'})}};
+
+function real(d){
+  const l=['BTC','ETH','BNB'].filter(k=>Number.isFinite(d?.[k]?.usd));if(!l.length)return;
+  $('real').innerHTML=l.map(k=>{const v=d[k],g=Number(v.chg);return `<div><span class="dim">${k}</span><b>$${num(v.usd,v.usd>=10000?0:2)}</b><span class="${cls(g)}">${pct(g)}</span></div>`}).join('');
+  $('stamp').textContent=d.live?'Precios reales en vivo, '+d.src:'Último precio real: '+when(d.at,FULL)+' ('+d.src+')';
+}
+ui();const ro=new ResizeObserver(draw);ro.observe($('chart'));
+setInterval(()=>{if(!document.hidden){prices();draw()}},1000);
+
+const store=openStore(FIREBASE_URL);
+$('mode').hidden=store.shared;askKey();
+const slow=setTimeout(()=>{if(!ready)$('empty').textContent='No se pudieron cargar las acciones. Revisá la conexión; sigo intentando.'},10000);
+store.watch(l=>{clearTimeout(slow);ready=true;
+  acts=l.filter(a=>by(COINS,a.coin)&&Number.isFinite(a.at)&&a.p>0&&a.p<=50&&typeof a.text==='string').map(a=>({...a,good:a.good===true}));
+  feed();ui()});
+watchReal(real);
+
+$('share').onclick=async()=>{const d={title:'Vinance',text:'Entrá a Vinance y mirá cuánto valemos',url:location.href.split('#')[0]};
+  try{if(navigator.share)await navigator.share(d);else{await navigator.clipboard.writeText(d.url);$('share').textContent='Link copiado'}}catch{}};
+let inst;addEventListener('beforeinstallprompt',e=>{e.preventDefault();inst=e;$('install').hidden=false});
+$('install').onclick=()=>{inst?.prompt();$('install').hidden=true};
+navigator.serviceWorker?.register('sw.js').catch(()=>{});
+</script>
+</body>
+</html>
